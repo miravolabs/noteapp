@@ -1,0 +1,62 @@
+# ============================================================
+# 1. General R8 Optimization & Clean Crash Stack Traces
+# ============================================================
+-keepattributes Signature, InnerClasses, EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations, AnnotationDefault
+
+# Play Console crash report readable rakhar jonno
+-keepattributes SourceFile, LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Release build theke Debug & Verbose Log call bad diye APK/AAB size komay
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+}
+
+# ============================================================
+# 2. Room 3.0 & Bundled SQLite (Database jeno crash na kore)
+# ============================================================
+-keep class * extends androidx.room3.RoomDatabase { <init>(); }
+
+-keepclasseswithmembers,includedescriptorclasses class androidx.sqlite.driver.bundled.** {
+    native <methods>;
+}
+
+# ============================================================
+# 3. Kotlinx Serialization + Navigation Compose (Type-Safe Routes)
+# ============================================================
+-if @kotlinx.serialization.Serializable class com.miravolabs.noteapp.**
+-keepclassmembers,includedescriptorclasses class <1> {
+    static <1>$Companion Companion;
+    public static <1> INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-if @kotlinx.serialization.Serializable class com.miravolabs.noteapp.**
+-keepclassmembers,includedescriptorclasses class <1>$Companion {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-if @kotlinx.serialization.Serializable class com.miravolabs.noteapp.**
+-keep,allowshrinking,includedescriptorclasses class <1>$$serializer { *; }
+
+# Navigation Compose Type-Safe route e Enum use korle R8 crash bondho kore
+-keep enum com.miravolabs.noteapp.** {
+    <fields>;
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# ============================================================
+# 4. ViewModel & Coroutines
+# ============================================================
+# Compose viewModel() er constructor protect kore
+-keepclassmembers class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
+
+-keepclassmembers class kotlinx.coroutines.** {
+    volatile <fields>;
+}

@@ -77,6 +77,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,7 +119,7 @@ fun NotesScreen(
         }
     }
 
-    var selectedFilter by remember { mutableStateOf(NoteFilter.ALL) }
+    val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
 
     val safeList = noteList ?: emptyList()
 
@@ -132,14 +133,14 @@ fun NotesScreen(
 
     val sortTask by viewModel.sortNoteStateFlow.collectAsStateWithLifecycle()
     val sortOptions = listOf("Newest first", "Oldest first")
-    var showSortSheet by remember { mutableStateOf(false) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
     val sortSheetState = rememberModalBottomSheetState()
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var isMenuExpanded by remember { mutableStateOf(false) }
-    var showNoteSummaryDialog by remember { mutableStateOf(false) }
+    var showNoteSummaryDialog by rememberSaveable { mutableStateOf(false) }
 
     if(showNoteSummaryDialog){
         Dialog(
@@ -274,7 +275,7 @@ fun NotesScreen(
                 verticalArrangement = Arrangement.Top
             ){
                 Text(
-                    text = "Sort Task",
+                    text = "Sort Notes",
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.align(Alignment.Start)
@@ -617,7 +618,7 @@ fun NotesScreen(
                                             modifier = Modifier
                                                 .height(pillHeight)
                                                 .clip(CircleShape)
-                                                .clickable{ selectedFilter = filter },
+                                                .clickable{ viewModel.onFilterChange(filter) },
                                             shape = CircleShape,
                                             color = containerColor
                                         ) {

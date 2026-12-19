@@ -360,7 +360,7 @@ fun SettingsScreen(
                             .height(55.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(
-                                onClickLabel = "AppInfo"
+                                onClickLabel = "App Info"
                             ) { onNavigateToAppInfo() }
                             .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
 import com.miravolabs.noteapp.data.repository.NoteRepository
+import com.miravolabs.noteapp.ui.screens.NoteFilter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -33,6 +35,9 @@ class NoteViewModel @Inject constructor(
     val notesList : StateFlow<List<NoteItem>?>
 
     val searchQuery = MutableStateFlow("")
+
+    private val _selectedFilter = MutableStateFlow(NoteFilter.ALL)
+    val selectedFilter: StateFlow<NoteFilter> = _selectedFilter.asStateFlow()
 
     init {
         notesList = combine(searchQuery, sortNoteStateFlow) { query , sortOrder ->
@@ -60,30 +65,6 @@ class NoteViewModel @Inject constructor(
         searchQuery.value = newQuery
     }
 
-    fun addNote(title: String, details: String){
-        viewModelScope.launch {
-            val note = NoteItem(
-                title = title,
-                details = details,
-                isPinned = false,
-                createdAt = getCurrentTime(),
-                updatedAt = getCurrentTime()
-            )
-            repository.addNote(note)
-        }
-    }
-
-    fun updateNote(note: NoteItem, newTitle: String, newDetails: String){
-        viewModelScope.launch {
-            val updatedNote = note.copy(
-                title = newTitle,
-                details = newDetails,
-                updatedAt = getCurrentTime()
-            )
-            repository.updateNote(updatedNote)
-        }
-    }
-
     fun togglePinnedStatus(note: NoteItem){
         viewModelScope.launch {
            val updatedNote = note.copy(isPinned = !note.isPinned)
@@ -108,9 +89,7 @@ class NoteViewModel @Inject constructor(
             }
         }
     }
-
-    private fun getCurrentTime(): String {
-        return SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.ENGLISH).format(Date())
+    fun onFilterChange(filter: NoteFilter){
+        _selectedFilter.value = filter
     }
-
 }

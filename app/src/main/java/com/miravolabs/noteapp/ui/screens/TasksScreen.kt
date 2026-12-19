@@ -94,6 +94,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,7 +115,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.miravolabs.noteapp.data.local.database.entity.TaskItem
 import com.miravolabs.noteapp.ui.AppTopBar
 import com.miravolabs.noteapp.ui.components.LoadingIndicator
 import com.miravolabs.noteapp.viewmodel.TaskViewModel
@@ -132,8 +132,8 @@ fun TasksScreen(
 
     val sortTask by viewModel.sortTaskStateFlow.collectAsStateWithLifecycle(initialValue = 0)
 
-    var showDialog by remember { mutableStateOf(false) }
-    var showSortSheet by remember { mutableStateOf(false) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
     val newTaskState = rememberTextFieldState()
     val listState = rememberLazyListState()
 
@@ -145,7 +145,7 @@ fun TasksScreen(
         }
     }
 
-    var selectedFilter by remember { mutableStateOf(TaskFilter.ALL) }
+    val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
 
     val safeList = taskList ?: emptyList()
 
@@ -156,14 +156,13 @@ fun TasksScreen(
     }
 
     var isMenuExpanded by remember { mutableStateOf(false) }
-    var tasksSummaryDialog by remember { mutableStateOf(false) }
+    var tasksSummaryDialog by rememberSaveable { mutableStateOf(false) }
 
     val sortSheetState = rememberModalBottomSheetState()
 
-    var showTaskDetailsSheet by remember { mutableStateOf(false) }
     val taskDetailsSheetState = rememberModalBottomSheetState()
-    var selectedTaskDetails by remember { mutableStateOf<TaskItem?>(null) }
 
+    val selectedTaskDetails by viewModel.selectedTask.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -506,11 +505,10 @@ fun TasksScreen(
         }
     }
 
-    if(showTaskDetailsSheet && selectedTaskDetails != null){
+    if(selectedTaskDetails != null){
         ModalBottomSheet(
             onDismissRequest = {
-                showTaskDetailsSheet = false
-                selectedTaskDetails = null
+                viewModel.selectedTask(null)
             },
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 24.dp , topEnd = 24.dp),
@@ -551,7 +549,7 @@ fun TasksScreen(
                         state = tooltipState
                     ){
                         IconButton(
-                            onClick = { showTaskDetailsSheet = false },
+                            onClick = { viewModel.selectedTask(null) },
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
@@ -990,7 +988,7 @@ fun TasksScreen(
                                             modifier = Modifier
                                                 .height(pillHeight)
                                                 .clip(CircleShape)
-                                                .clickable { selectedFilter = filter },
+                                                .clickable { viewModel.onFilterChange(filter) },
                                             shape = CircleShape,
                                             color = containerColor
                                         ) {
@@ -1174,8 +1172,7 @@ fun TasksScreen(
                                         ) {
                                             IconButton(
                                                 onClick = {
-                                                    selectedTaskDetails = item
-                                                    showTaskDetailsSheet = true
+                                                    viewModel.selectedTask(item)
                                                 },
                                                 shapes = IconButtonDefaults.shapes()
                                             ) {

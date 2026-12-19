@@ -61,11 +61,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,9 +85,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
 import com.miravolabs.noteapp.ui.theme.Poppins
-import com.miravolabs.noteapp.viewmodel.NoteViewModel
+import com.miravolabs.noteapp.viewmodel.NoteDetailsViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,11 +96,15 @@ import kotlinx.coroutines.launch
 fun NoteDetails(
     note: NoteItem?,
     onBackToNotesScreen: () -> Unit,
-    viewModel: NoteViewModel = hiltViewModel(),
+    viewModel: NoteDetailsViewModel = hiltViewModel(),
 ) {
 
-    var title by remember { mutableStateOf(note?.title ?: "") }
-    var details by remember { mutableStateOf(note?.details ?: "") }
+    LaunchedEffect(note?.id) {
+        viewModel.initNote(note)
+    }
+
+    val title by viewModel.title.collectAsStateWithLifecycle()
+    val details by viewModel.details.collectAsStateWithLifecycle()
 
     val isEditing = note != null
 
@@ -127,10 +134,10 @@ fun NoteDetails(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showNoteDetailsSheet by remember { mutableStateOf(false) }
+    var showNoteDetailsSheet by rememberSaveable { mutableStateOf(false) }
     val noteDetailsSheetState = rememberModalBottomSheetState()
 
-    var isSaving by remember { mutableStateOf(false) }
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     if(showNoteDetailsSheet){
         ModalBottomSheet(
@@ -376,26 +383,14 @@ fun NoteDetails(
                     actions = {
                         TextButton(
                             onClick = {
-                                if(isSaving) return@TextButton
-                                    if (title.isNotBlank()) {
-                                        isSaving = true
-                                        if (isEditing) {
-                                            viewModel.updateNote(note!!, title, details)
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar("Note updated")
-                                            }
-                                        } else {
-                                            viewModel.addNote(title, details)
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar("Note added")
-                                            }
-                                        }
-                                        onBackToNotesScreen()
-                                    } else {
+                                viewModel.savedNote(
+                                    onSuccess = { onBackToNotesScreen() },
+                                    onEmptyTitle = {
                                         scope.launch {
                                             snackbarHostState.showSnackbar("Please enter note title")
                                         }
                                     }
+                                )
                             },
                             enabled = !isSaving,
                             shapes = ButtonDefaults.shapes(),
@@ -504,7 +499,7 @@ fun NoteDetails(
                     ) {
                         BasicTextField(
                             value = title,
-                            onValueChange = { title = it },
+                            onValueChange = { viewModel.onTitleChange(it) },
                             modifier = Modifier.fillMaxWidth(),
                             textStyle = TextStyle(
                                 fontFamily = Poppins,
@@ -535,7 +530,7 @@ fun NoteDetails(
 
                     TextField(
                         value = details,
-                        onValueChange = { details = it },
+                        onValueChange = { viewModel.onDetailsChange(it) },
                         placeholder = {
                             Text(
                                 text = "Start typing anything...",

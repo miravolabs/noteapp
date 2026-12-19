@@ -1,17 +1,17 @@
 package com.miravolabs.noteapp.data.repository
 
-import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
 enum class ThemeMode(val value: Int){
     SYSTEM(0),
@@ -25,8 +25,8 @@ enum class ThemeMode(val value: Int){
 }
 
 
-
-class SettingsRepository(private val dataStore: DataStore<Preferences>){
+@Singleton
+class SettingsRepository @Inject constructor( private val dataStore: DataStore<Preferences> ) {
     private companion object {
         val KEY_THEME_MODE = intPreferencesKey("theme_mode")
     }

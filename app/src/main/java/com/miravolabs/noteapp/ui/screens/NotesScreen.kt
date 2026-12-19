@@ -90,8 +90,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
 import com.miravolabs.noteapp.ui.AppTopBar
 import com.miravolabs.noteapp.ui.components.LoadingIndicator
@@ -103,7 +103,7 @@ enum class NoteFilter { ALL, FAVORITES , OTHERS }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesScreen(
-    viewModel: NoteViewModel = viewModel(),
+    viewModel: NoteViewModel = hiltViewModel(),
     onNoteDetails: (NoteItem) -> Unit,
     onAddNote: () -> Unit
 ){

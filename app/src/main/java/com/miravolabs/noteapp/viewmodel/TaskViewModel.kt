@@ -1,12 +1,10 @@
 package com.miravolabs.noteapp.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.miravolabs.noteapp.data.local.database.AppDatabase
 import com.miravolabs.noteapp.data.local.database.entity.TaskItem
-import com.miravolabs.noteapp.data.local.datastore.notesAppDateStore
 import com.miravolabs.noteapp.data.repository.TaskRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,40 +14,28 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
 
+@HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-class TaskViewModel(application: Application) : AndroidViewModel(application) {
-
+class TaskViewModel @Inject constructor(
     private val repository: TaskRepository
-
-    val sortTaskStateFlow: StateFlow<Int>
-    val tasksList: StateFlow<List<TaskItem>?>
-
-    init {
-
-        val dao = AppDatabase.getDatabase(application).taskDao
-        repository = TaskRepository(
-            dao = dao,
-            dataStore = application.notesAppDateStore
+): ViewModel() {
+    val sortTaskStateFlow: StateFlow<Int> = repository.sortTaskFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
         )
-
-        sortTaskStateFlow = repository.sortTaskFlow
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = 0
-            )
-
-        tasksList = sortTaskStateFlow
-            .flatMapLatest { sortOrder ->
-                repository.getTasksSorted(sortOrder)
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = null
-            )
-    }
+    val tasksList: StateFlow<List<TaskItem>?> = sortTaskStateFlow
+        .flatMapLatest { sortOrder ->
+            repository.getTasksSorted(sortOrder)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
     fun updateSortTask(sort: Int){
         viewModelScope.launch {

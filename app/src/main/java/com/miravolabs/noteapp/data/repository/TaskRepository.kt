@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class TaskRepository(
+@Singleton
+class TaskRepository @Inject constructor(
     private val dao: TaskDao,
     private val dataStore: DataStore<Preferences>
 ){
@@ -42,7 +45,7 @@ class TaskRepository(
             1 -> dao.getTasksOldestFirst() // Oldest First
             2 -> dao.getTasksCompletedFirst() // Completed First
             3 -> dao.getTasksPendingFirst() // Pending First
-            else -> dao.getTasksNewestFirst()
+            else -> dao.getTasksNewestFirst() // Newest First
         }
     }
 

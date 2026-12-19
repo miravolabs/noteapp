@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class NoteRepository(
+@Singleton
+class NoteRepository @Inject constructor(
     private val dao: NoteDao,
     private val dataStore: DataStore<Preferences>
-){
+) {
     // Data Store
 
     private val KEY_SORT_NOTE = intPreferencesKey(name = "sort_note")

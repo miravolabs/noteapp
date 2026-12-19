@@ -29,10 +29,12 @@ import com.miravolabs.noteapp.ui.App
 import com.miravolabs.noteapp.ui.theme.NoteTheme
 import com.miravolabs.noteapp.viewmodel.MainUiState
 import com.miravolabs.noteapp.viewmodel.SettingsViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val settingsViewModel: SettingsViewModel by viewModels()

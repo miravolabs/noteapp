@@ -112,8 +112,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.miravolabs.noteapp.data.local.database.entity.TaskItem
 import com.miravolabs.noteapp.ui.AppTopBar
 import com.miravolabs.noteapp.ui.components.LoadingIndicator
@@ -125,7 +125,7 @@ enum class TaskFilter { ALL , PENDING , COMPLETED }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
-    viewModel: TaskViewModel = viewModel()
+    viewModel: TaskViewModel = hiltViewModel()
 ){
     val tasks by viewModel.tasksList.collectAsStateWithLifecycle()
     val taskList  = tasks

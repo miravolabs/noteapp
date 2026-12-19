@@ -1,13 +1,10 @@
 package com.miravolabs.noteapp.viewmodel
 
-import android.app.Application
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.miravolabs.noteapp.data.local.database.AppDatabase
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
-import com.miravolabs.noteapp.data.local.datastore.notesAppDateStore
 import com.miravolabs.noteapp.data.repository.NoteRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,34 +16,28 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalCoroutinesApi::class)
-class NoteViewModel(application: Application) : AndroidViewModel(application) {
-
+@HiltViewModel
+@OptIn(ExperimentalCoroutinesApi::class)
+class NoteViewModel @Inject constructor(
     private val repository: NoteRepository
-    val sortNoteStateFlow: StateFlow<Int>
+): ViewModel() {
+    val sortNoteStateFlow: StateFlow<Int> = repository.sortNoteFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
 
     val notesList : StateFlow<List<NoteItem>?>
 
     val searchQuery = MutableStateFlow("")
 
     init {
-        val dao = AppDatabase.getDatabase(application).noteDao
-        repository = NoteRepository(
-            dao = dao,
-            dataStore = application.notesAppDateStore
-        )
-
-        sortNoteStateFlow = repository.sortNoteFlow
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = 0
-            )
-
         notesList = combine(searchQuery, sortNoteStateFlow) { query , sortOrder ->
             Pair(query.trim(), sortOrder)
-        }.flatMapLatest { (query, sortOrder) ->
+        }.flatMapLatest { [query, sortOrder] ->
             if(query.isBlank()){
                 repository.getNotesSorted(sortOrder)
             } else {

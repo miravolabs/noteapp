@@ -6,23 +6,26 @@ import android.content.Context
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.miravolabs.noteapp.data.local.datastore.notesAppDateStore
 import com.miravolabs.noteapp.data.repository.SettingsRepository
 import com.miravolabs.noteapp.data.repository.ThemeMode
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 sealed interface MainUiState {
     data object Loading: MainUiState
     data class Success(val themeMode: ThemeMode) : MainUiState
 }
 
-class SettingsViewModel (application: Application) : AndroidViewModel(application){
-
-    private val repository = SettingsRepository(application.notesAppDateStore)
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val repository: SettingsRepository,
+    application: Application
+): AndroidViewModel(application) {
 
     val uiState: StateFlow<MainUiState> = repository.themeModelFlow
         .map<ThemeMode, MainUiState> { MainUiState.Success(it) }

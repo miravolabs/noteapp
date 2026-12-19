@@ -82,7 +82,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
 import com.miravolabs.noteapp.ui.theme.Poppins
 import com.miravolabs.noteapp.viewmodel.NoteViewModel
@@ -93,7 +93,7 @@ import kotlinx.coroutines.launch
 fun NoteDetails(
     note: NoteItem?,
     onBackToNotesScreen: () -> Unit,
-    viewModel: NoteViewModel = viewModel(),
+    viewModel: NoteViewModel = hiltViewModel(),
 ) {
 
     var title by remember { mutableStateOf(note?.title ?: "") }

@@ -71,12 +71,14 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -98,6 +100,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
@@ -162,6 +166,15 @@ fun TasksScreen(
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val haptic = LocalHapticFeedback.current
+    val tooltipState = rememberTooltipState()
+
+    LaunchedEffect(tooltipState.isVisible) {
+        if (tooltipState.isVisible) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
 
     if(showDialog){
         Dialog(
@@ -271,11 +284,17 @@ fun TasksScreen(
                                         showDialog = false
                                         newTaskState.clearText()
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Task added")
+                                            snackbarHostState.showSnackbar(
+                                                message = "Task added",
+                                                duration = SnackbarDuration.Short
+                                            )
                                         }
                                     } else {
                                        scope.launch {
-                                           snackbarHostState.showSnackbar("Please enter a task name")
+                                           snackbarHostState.showSnackbar(
+                                               message = "Please enter a task name",
+                                               duration = SnackbarDuration.Short
+                                           )
                                        }
                                     }
                             },
@@ -529,7 +548,7 @@ fun TasksScreen(
                                 Text("Close")
                             }
                         },
-                        state = rememberTooltipState()
+                        state = tooltipState
                     ){
                         IconButton(
                             onClick = { showTaskDetailsSheet = false },
@@ -713,7 +732,7 @@ fun TasksScreen(
                                     Text("More Option")
                                 }
                             },
-                            state = rememberTooltipState()
+                            state = tooltipState
                         ){
                             IconButton(
                                 onClick = { isMenuExpanded = true },
@@ -805,26 +824,69 @@ fun TasksScreen(
             }
         },
         floatingActionButton = {
-            MediumFloatingActionButton(
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = fabVisible,
-                    alignment = Alignment.BottomEnd
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
                 ),
-                onClick = { showDialog = true },
-                shape = FloatingActionButtonDefaults.shape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                tooltip = {
+                    PlainTooltip(
+                        modifier = Modifier.semantics{
+                            liveRegion = LiveRegionMode.Assertive
+                            paneTitle = "Add Task"
+                        }
+                    ) {
+                        Text("Add Task")
+                    }
+                },
+                state = tooltipState
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Add Task",
-                    modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
-                )
+                MediumFloatingActionButton(
+                    modifier = Modifier.animateFloatingActionButton(
+                        visible = fabVisible,
+                        alignment = Alignment.BottomEnd
+                    ),
+                    onClick = { showDialog = true },
+                    shape = FloatingActionButtonDefaults.shape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Add Task",
+                        modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
+                    )
+                }
             }
         },
         floatingActionButtonPosition = FabPosition.End,
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    modifier = Modifier.padding(16.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    action = {
+                        data.visuals.actionLabel?.let { actionLabel ->
+                            TextButton(
+                                onClick = { data.performAction() },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                Text(
+                                    text = actionLabel
+                                )
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        text = data.visuals.message,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         }
     ) { paddingValues ->
         Column(

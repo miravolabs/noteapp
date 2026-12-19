@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +59,6 @@ data class ThemeOption(
     val icon: ImageVector
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     currentTheme: ThemeMode,
@@ -67,6 +67,7 @@ fun SettingsScreen(
     onNavigateToChangeLog: () -> Unit,
     onNavigateToPrivacyPolicy: () -> Unit
 ){
+    val haptic = LocalHapticFeedback.current
 
     val themeOptions = remember {
         listOf(
@@ -151,7 +152,10 @@ fun SettingsScreen(
                             themeOptions.forEachIndexed { _, option ->
                                 SegmentedButton(
                                     shape = CircleShape,
-                                    onClick = {onThemeChange(option.mode)},
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        onThemeChange(option.mode)
+                                    },
                                     selected = (currentTheme == option.mode),
                                     icon = {
                                         Icon(
@@ -221,7 +225,7 @@ fun SettingsScreen(
                                 onClickLabel = "Share this app"
                             ) {
                                 val chooserTitle = "Share app"
-                                val shareText = "Check out this note app! created by Abir ASP , Miravoalbs Owner"
+                                val shareText = "Discover Note, a beautiful and fast app designed for notes and tasks with a clean modern UI. Capture ideas, organize daily work, set reminders, and stay productive effortlessly. Simple, smooth, and secure, it helps you manage everything in one place. Try it today for free. Developed by Ahadujjaman Abir, Miravolabs."
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, shareText)

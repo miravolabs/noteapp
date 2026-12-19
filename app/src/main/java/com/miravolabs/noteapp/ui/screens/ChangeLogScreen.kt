@@ -24,8 +24,11 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
@@ -38,6 +41,16 @@ import com.miravolabs.noteapp.ui.AppTopBar
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangeLog(onBackToSettings: () -> Unit){
+
+    val haptic = LocalHapticFeedback.current
+    val tooltipState = rememberTooltipState()
+
+    LaunchedEffect(tooltipState.isVisible) {
+        if (tooltipState.isVisible) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
     Scaffold(
         topBar = {
             Column {
@@ -63,7 +76,7 @@ fun ChangeLog(onBackToSettings: () -> Unit){
                                     Text("Back")
                                 }
                             },
-                            state = rememberTooltipState()
+                            state = tooltipState
                         ) {
                             IconButton(
                                 onClick = {onBackToSettings()},

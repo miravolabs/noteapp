@@ -56,7 +56,7 @@ fun AppBottomBar(
                     ),
                     tooltip = {
                         PlainTooltip(
-                            caretShape = TooltipDefaults.caretShape() // চাইলে এই লাইন বাদ দিলে অ্যারো ছাড়া সিম্পল বক্স হবে
+                            caretShape = TooltipDefaults.caretShape()
                         ) {
                             Text(text = destination.label)
                         }

@@ -110,7 +110,7 @@ fun SettingsScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,7 +153,7 @@ fun SettingsScreen(
                                 SegmentedButton(
                                     shape = CircleShape,
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onThemeChange(option.mode)
                                     },
                                     selected = (currentTheme == option.mode),
@@ -435,6 +435,8 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }

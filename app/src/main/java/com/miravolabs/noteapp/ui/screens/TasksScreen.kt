@@ -67,7 +67,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -82,11 +81,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -101,12 +97,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -116,6 +106,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miravolabs.noteapp.ui.AppTopBar
+import com.miravolabs.noteapp.ui.components.AppTooltip
 import com.miravolabs.noteapp.ui.components.LoadingIndicator
 import com.miravolabs.noteapp.viewmodel.TaskViewModel
 import kotlinx.coroutines.delay
@@ -165,15 +156,6 @@ fun TasksScreen(
     val selectedTaskDetails by viewModel.selectedTask.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val haptic = LocalHapticFeedback.current
-    val tooltipState = rememberTooltipState()
-
-    LaunchedEffect(tooltipState.isVisible) {
-        if (tooltipState.isVisible) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
-    }
 
     if(showDialog){
         Dialog(
@@ -532,22 +514,7 @@ fun TasksScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
                     )
-                    TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                            TooltipAnchorPosition.Above
-                        ),
-                        tooltip = {
-                            PlainTooltip(
-                                modifier = Modifier.semantics{
-                                    liveRegion = LiveRegionMode.Assertive
-                                    paneTitle = "Close Sheet"
-                                }
-                            ) {
-                                Text("Close")
-                            }
-                        },
-                        state = tooltipState
-                    ){
+                    AppTooltip (text = "Close") {
                         IconButton(
                             onClick = { viewModel.selectedTask(null) },
                             shapes = IconButtonDefaults.shapes()
@@ -716,21 +683,9 @@ fun TasksScreen(
                         )
                     },
                     actions = {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                TooltipAnchorPosition.Below
-                            ),
-                            tooltip = {
-                                PlainTooltip(
-                                    modifier = Modifier.semantics{
-                                        liveRegion = LiveRegionMode.Assertive
-                                        paneTitle = "More Option"
-                                    }
-                                ) {
-                                    Text("More Option")
-                                }
-                            },
-                            state = tooltipState
+                        AppTooltip(
+                            text = "More Option",
+                            position = TooltipAnchorPosition.Below
                         ){
                             IconButton(
                                 onClick = { isMenuExpanded = true },
@@ -822,22 +777,7 @@ fun TasksScreen(
             }
         },
         floatingActionButton = {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                    TooltipAnchorPosition.Above
-                ),
-                tooltip = {
-                    PlainTooltip(
-                        modifier = Modifier.semantics{
-                            liveRegion = LiveRegionMode.Assertive
-                            paneTitle = "Add Task"
-                        }
-                    ) {
-                        Text("Add Task")
-                    }
-                },
-                state = tooltipState
-            ) {
+            AppTooltip (text = "Add Task"){
                 MediumFloatingActionButton(
                     modifier = Modifier.animateFloatingActionButton(
                         visible = fabVisible,
@@ -1120,6 +1060,7 @@ fun TasksScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Row(
+                                            modifier = Modifier.weight(1f),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.Center
                                         ){
@@ -1134,14 +1075,18 @@ fun TasksScreen(
 
                                             Spacer(modifier = Modifier.width(16.dp))
 
-                                            Column {
+                                            Column (
+                                                modifier = Modifier.weight(1f)
+                                            ) {
                                                 Text(
                                                     text = item.taskName,
                                                     color = if (item.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                                                    textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None
+                                                    softWrap = false,
+                                                    modifier = Modifier.padding(end = 2.dp)
                                                 )
 
                                                 Spacer(modifier = Modifier.height(2.dp))

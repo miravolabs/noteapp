@@ -20,22 +20,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -44,19 +34,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.miravolabs.noteapp.ui.AppTopBar
+import com.miravolabs.noteapp.ui.components.AppTooltip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivacyPolicy(onBackToSettings: () -> Unit) {
-
-    val haptic = LocalHapticFeedback.current
-    val tooltipState = rememberTooltipState()
-
-    LaunchedEffect(tooltipState.isVisible) {
-        if (tooltipState.isVisible) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
-    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -70,21 +52,9 @@ fun PrivacyPolicy(onBackToSettings: () -> Unit) {
                         )
                     },
                     navigationIcon = {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                TooltipAnchorPosition.Below
-                            ),
-                            tooltip = {
-                                PlainTooltip(
-                                    modifier = Modifier.semantics {
-                                        liveRegion = LiveRegionMode.Assertive
-                                        paneTitle = "Back"
-                                    }
-                                ) {
-                                    Text("Back")
-                                }
-                            },
-                            state = tooltipState
+                        AppTooltip(
+                            text = "Back",
+                            position = TooltipAnchorPosition.Below
                         ) {
                             IconButton(
                                 onClick = { onBackToSettings() },

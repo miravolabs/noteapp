@@ -34,33 +34,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.miravolabs.noteapp.R
 import com.miravolabs.noteapp.ui.AppTopBar
+import com.miravolabs.noteapp.ui.components.AppTooltip
 import com.miravolabs.noteapp.ui.theme.PureWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,14 +58,6 @@ import com.miravolabs.noteapp.ui.theme.PureWhite
 fun AppInfo(onBackToSettings: () -> Unit ){
 
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val tooltipState = rememberTooltipState()
-
-    LaunchedEffect(tooltipState.isVisible) {
-        if (tooltipState.isVisible) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -88,21 +70,9 @@ fun AppInfo(onBackToSettings: () -> Unit ){
                         )
                     },
                     navigationIcon = {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                TooltipAnchorPosition.Below
-                            ),
-                            tooltip = {
-                                PlainTooltip(
-                                    modifier = Modifier.semantics{
-                                        liveRegion = LiveRegionMode.Assertive
-                                        paneTitle = "Back"
-                                    }
-                                ) {
-                                    Text("Back")
-                                }
-                            },
-                            state = tooltipState
+                        AppTooltip(
+                            text = "Back",
+                            position = TooltipAnchorPosition.Below
                         ) {
                             IconButton(
                                 onClick = {onBackToSettings()},

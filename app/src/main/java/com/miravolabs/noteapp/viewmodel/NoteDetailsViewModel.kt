@@ -47,7 +47,7 @@ class NoteDetailsViewModel @Inject constructor(
     }
 
     fun savedNote(
-        onSuccess: () -> Unit,
+        onSuccess: (String) -> Unit,
         onEmptyTitle: () -> Unit
     ){
         if(_isSaving.value) return
@@ -63,7 +63,7 @@ class NoteDetailsViewModel @Inject constructor(
         val existingNote = currentNote
 
         viewModelScope.launch {
-            if(existingNote != null) {
+            val message = if(existingNote != null) {
                 repository.updateNote(
                     existingNote.copy(
                         title = currentTitle,
@@ -71,6 +71,7 @@ class NoteDetailsViewModel @Inject constructor(
                         updatedAt = getCurrentTime()
                     )
                 )
+                "Note updated"
             } else {
                 repository.addNote(
                     NoteItem(
@@ -81,8 +82,9 @@ class NoteDetailsViewModel @Inject constructor(
                         updatedAt = getCurrentTime()
                     )
                 )
+                "Note added"
             }
-            onSuccess()
+            onSuccess(message)
         }
 
     }

@@ -14,9 +14,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -237,8 +239,16 @@ fun AppNavHost(
                 }
             },
             popExitTransition = { bottomTabExitTransition() }
-        ) {
+        ) { backStackEntry ->
+            val snackbarMessage by backStackEntry.savedStateHandle
+                .getStateFlow<String?>("note_message",null)
+                .collectAsStateWithLifecycle()
+
             NotesScreen(
+                snackbarMessage = snackbarMessage,
+                onSnackbarShown = {
+                    backStackEntry.savedStateHandle["note_message"] = null
+                },
                 onAddNote = {
                     navController.navigate(AppRoute.NewNote) { launchSingleTop = true }
                 },
@@ -298,7 +308,12 @@ fun AppNavHost(
         ) {
             NoteDetails(
                 note = null,
-                onBackToNotesScreen = {
+                onBackToNotesScreen = { message ->
+                    if(message != null) {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("note_message",message)
+                    }
                     if (navController.previousBackStackEntry != null) {
                         navController.popBackStack()
                     }
@@ -352,7 +367,12 @@ fun AppNavHost(
 
             NoteDetails(
                 note = noteParms.note,
-                onBackToNotesScreen = {
+                onBackToNotesScreen = { message ->
+                    if(message != null){
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("note_message",message)
+                    }
                     if (navController.previousBackStackEntry != null) {
                         navController.popBackStack()
                     }

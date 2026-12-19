@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PushPin
@@ -69,6 +71,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +88,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,6 +99,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
 import com.miravolabs.noteapp.ui.AppTopBar
+import com.miravolabs.noteapp.ui.components.AppTooltip
 import com.miravolabs.noteapp.ui.components.LoadingIndicator
 import com.miravolabs.noteapp.viewmodel.NoteViewModel
 import kotlinx.coroutines.delay
@@ -105,6 +110,8 @@ enum class NoteFilter { ALL, FAVORITES , OTHERS }
 @Composable
 fun NotesScreen(
     viewModel: NoteViewModel = hiltViewModel(),
+    snackbarMessage: String? = null,
+    onSnackbarShown: () -> Unit = {},
     onNoteDetails: (NoteItem) -> Unit,
     onAddNote: () -> Unit
 ){
@@ -136,8 +143,22 @@ fun NotesScreen(
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
     val sortSheetState = rememberModalBottomSheetState()
 
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(snackbarMessage) {
+        val message = snackbarMessage?: return@LaunchedEffect
+        try {
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short
+            )
+        } finally {
+            onSnackbarShown()
+        }
+    }
 
     var isMenuExpanded by remember { mutableStateOf(false) }
     var showNoteSummaryDialog by rememberSaveable { mutableStateOf(false) }
@@ -322,15 +343,20 @@ fun NotesScreen(
                         )
                     },
                     actions = {
-                        IconButton(
-                            onClick = { isMenuExpanded = true },
-                            shapes = IconButtonDefaults.shapes()
+                        AppTooltip(
+                            text = "More Option",
+                            position = TooltipAnchorPosition.Below
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "More Option",
-                                modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                            )
+                            IconButton(
+                                onClick = { isMenuExpanded = true },
+                                shapes = IconButtonDefaults.shapes()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = "More Option",
+                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                )
+                            }
                         }
                         DropdownMenu(
                             expanded = isMenuExpanded,
@@ -400,7 +426,7 @@ fun NotesScreen(
                         }
                     },
                     containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = if(isDark) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.primary,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground,
                 )
 
@@ -466,28 +492,33 @@ fun NotesScreen(
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { onAddNote() },
-                expanded = expandedFab,
-                shape = FloatingActionButtonDefaults.shape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add Note",
-                        modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
-                    )
-                },
-                text = {
-                    Text(
-                        text = "Add Note",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            )
+            AppTooltip(
+                text = "Add Note",
+                position = TooltipAnchorPosition.Above
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = { onAddNote() },
+                    expanded = expandedFab,
+                    shape = FloatingActionButtonDefaults.shape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Add Note",
+                            modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Add Note",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                )
+            }
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
@@ -542,7 +573,9 @@ fun NotesScreen(
                 noteList.isEmpty() -> {
 
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -614,45 +647,55 @@ fun NotesScreen(
                                             NoteFilter.OTHERS -> "Others"
                                         }
 
-                                        Surface(
-                                            modifier = Modifier
-                                                .height(pillHeight)
-                                                .clip(CircleShape)
-                                                .clickable{ viewModel.onFilterChange(filter) },
-                                            shape = CircleShape,
-                                            color = containerColor
+                                        AppTooltip(
+                                            text = labelText,
+                                            position = TooltipAnchorPosition.Below
                                         ) {
-                                            Box(
-                                                modifier = Modifier.padding(horizontal = 16.dp),
-                                                contentAlignment = Alignment.Center
-                                            ){
-                                                Text(
-                                                    text = labelText,
-                                                    color = contentColor,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
+                                            Surface(
+                                                modifier = Modifier
+                                                    .height(pillHeight)
+                                                    .clip(CircleShape)
+                                                    .clickable{ viewModel.onFilterChange(filter) },
+                                                shape = CircleShape,
+                                                color = containerColor
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = labelText,
+                                                        color = contentColor,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
 
-                                Surface(
-                                    modifier = Modifier
-                                        .size(width = 42.dp, height = pillHeight)
-                                        .clip(CircleShape)
-                                        .clickable{ showSortSheet = true },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                AppTooltip(
+                                    text = "Sort Notes",
+                                    position = TooltipAnchorPosition.Below
                                 ) {
-                                    Box(contentAlignment = Alignment.Center){
-                                        Icon(
-                                            imageVector = Icons.Rounded.FilterList,
-                                            contentDescription = "Sort Notes",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                    Surface(
+                                        modifier = Modifier
+                                            .size(width = 42.dp, height = pillHeight)
+                                            .clip(CircleShape)
+                                            .clickable{ showSortSheet = true },
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center){
+                                            Icon(
+                                                imageVector = Icons.Rounded.FilterList,
+                                                contentDescription = "Sort Notes",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -767,21 +810,28 @@ fun NotesScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
-                                                IconButton(
-                                                    onClick = { viewModel.togglePinnedStatus(note) },
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    colors = IconButtonDefaults.iconButtonColors(
-                                                        containerColor = if (note.isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
-                                                        contentColor = if(note.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
+                                                AppTooltip(
+                                                    text = "Pin this note"
                                                 ) {
-                                                    Icon(
-                                                        imageVector = if (note.isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                                                        contentDescription = "Pin Note",
-                                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                                    )
+                                                    IconButton(
+                                                        onClick = { viewModel.togglePinnedStatus(note) },
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        colors = IconButtonDefaults.iconButtonColors(
+                                                            containerColor = if (note.isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
+                                                            contentColor = if(note.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (note.isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                                            contentDescription = "Pin Note",
+                                                            modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                                        )
+                                                    }
                                                 }
-                                                IconButton(
+                                                AppTooltip(
+                                                    text = "Delete this note",
+                                                    position = TooltipAnchorPosition.Above
+                                                ) { IconButton(
                                                     onClick = {
                                                         viewModel.deleteNote(note)
                                                         scope.launch {
@@ -806,7 +856,7 @@ fun NotesScreen(
                                                         contentDescription = "Delete Note",
                                                         modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
                                                     )
-                                                }
+                                                }}
                                             }
                                         }
 

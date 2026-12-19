@@ -50,13 +50,22 @@
 }
 
 # ============================================================
-# 4. ViewModel & Coroutines
+# 4. Hilt + ViewModel (Size + Speed + Zero Crash)
 # ============================================================
-# Compose viewModel() er constructor protect kore
+# AGP 9 + KSP + R8 Full Mode e @HiltViewModel class merge/inline hoye crash bondho kore
+# allowobfuscation + allowshrinking thakay maximum size kome ebong performance valo thake
+-keep,allowobfuscation,allowshrinking @dagger.hilt.android.lifecycle.HiltViewModel class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
+
+# Normal (non-Hilt) viewModel() er constructor protect kore
 -keepclassmembers class * extends androidx.lifecycle.ViewModel {
     <init>(...);
 }
 
+# ============================================================
+# 5. Kotlin Coroutines
+# ============================================================
 -keepclassmembers class kotlinx.coroutines.** {
     volatile <fields>;
 }

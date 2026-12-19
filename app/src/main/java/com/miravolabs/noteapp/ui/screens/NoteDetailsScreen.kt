@@ -44,7 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -54,12 +53,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -74,10 +70,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miravolabs.noteapp.data.local.database.entity.NoteItem
+import com.miravolabs.noteapp.ui.components.AppTooltip
 import com.miravolabs.noteapp.ui.theme.Poppins
 import com.miravolabs.noteapp.viewmodel.NoteDetailsViewModel
 import kotlinx.coroutines.launch
@@ -95,7 +88,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun NoteDetails(
     note: NoteItem?,
-    onBackToNotesScreen: () -> Unit,
+    onBackToNotesScreen: (String?) -> Unit,
     viewModel: NoteDetailsViewModel = hiltViewModel(),
 ) {
 
@@ -164,21 +157,9 @@ fun NoteDetails(
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
                     )
-                    TooltipBox(
-                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                            TooltipAnchorPosition.Above
-                        ),
-                        tooltip = {
-                            PlainTooltip(
-                                modifier = Modifier.semantics{
-                                    liveRegion = LiveRegionMode.Assertive
-                                    paneTitle = "Close Sheet"
-                                }
-                            ) {
-                                Text("Close")
-                            }
-                        },
-                        state = rememberTooltipState()
+                    AppTooltip(
+                        text = "Close",
+                        position = TooltipAnchorPosition.Above
                     ){
                         IconButton(
                             onClick = { showNoteDetailsSheet = false },
@@ -352,29 +333,17 @@ fun NoteDetails(
                         }
                     },
                     navigationIcon = {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                TooltipAnchorPosition.Below
-                            ),
-                            tooltip = {
-                                PlainTooltip(
-                                    modifier = Modifier.semantics{
-                                        liveRegion = LiveRegionMode.Assertive
-                                        paneTitle = "Back"
-                                    }
-                                ) {
-                                    Text("Back")
-                                }
-                            },
-                            state = rememberTooltipState()
+                        AppTooltip(
+                            text = "Back",
+                            position = TooltipAnchorPosition.Below
                         ) {
                             IconButton(
-                                onClick = { onBackToNotesScreen() },
+                                onClick = { onBackToNotesScreen(null) },
                                 shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.ArrowBackIos,
-                                    contentDescription = "Back To Settings",
+                                    contentDescription = "Back To Notes Screen",
                                     modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
                                 )
                             }
@@ -384,7 +353,7 @@ fun NoteDetails(
                         TextButton(
                             onClick = {
                                 viewModel.savedNote(
-                                    onSuccess = { onBackToNotesScreen() },
+                                    onSuccess = { message -> onBackToNotesScreen(message) },
                                     onEmptyTitle = {
                                         scope.launch {
                                             snackbarHostState.showSnackbar("Please enter note title")
@@ -403,21 +372,9 @@ fun NoteDetails(
                             )
                         }
                         if(isEditing){
-                            TooltipBox(
-                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                    TooltipAnchorPosition.Below
-                                ),
-                                tooltip = {
-                                    PlainTooltip(
-                                        modifier = Modifier.semantics{
-                                            liveRegion = LiveRegionMode.Assertive
-                                            paneTitle = "Note Details"
-                                        }
-                                    ) {
-                                        Text("Details")
-                                    }
-                                },
-                                state = rememberTooltipState()
+                            AppTooltip(
+                                text = "Note Details",
+                                position = TooltipAnchorPosition.Below
                             ) {
                                 IconButton(
                                     onClick = { showNoteDetailsSheet = true },

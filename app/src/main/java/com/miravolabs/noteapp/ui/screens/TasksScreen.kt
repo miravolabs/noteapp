@@ -1,5 +1,6 @@
 package com.miravolabs.noteapp.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -7,7 +8,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -97,6 +103,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -112,14 +119,16 @@ import com.miravolabs.noteapp.viewmodel.TaskViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class TaskFilter { ALL , PENDING , COMPLETED }
+enum class TaskFilter { ALL, PENDING, COMPLETED }
+private enum class TasksContentState { LOADING, EMPTY, CONTENT }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     viewModel: TaskViewModel = hiltViewModel()
-){
+) {
     val tasks by viewModel.tasksList.collectAsStateWithLifecycle()
-    val taskList  = tasks
+    val taskList = tasks
 
     val sortTask by viewModel.sortTaskStateFlow.collectAsStateWithLifecycle(initialValue = 0)
 
@@ -157,15 +166,35 @@ fun TasksScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    if(showDialog){
+    if (showDialog) {
         Dialog(
             onDismissRequest = {
                 showDialog = false
                 newTaskState.clearText()
             }
         ) {
+            var dialogVisible by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { dialogVisible = true }
+
+            val dialogScale by animateFloatAsState(
+                targetValue = if (dialogVisible) 1f else 0.92f,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f),
+                label = "newTaskDialogScale"
+            )
+            val dialogAlpha by animateFloatAsState(
+                targetValue = if (dialogVisible) 1f else 0f,
+                animationSpec = tween(durationMillis = 180),
+                label = "newTaskDialogAlpha"
+            )
+
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = dialogAlpha
+                        scaleX = dialogScale
+                        scaleY = dialogScale
+                    },
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -173,7 +202,7 @@ fun TasksScreen(
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
                 )
-            ){
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -187,7 +216,7 @@ fun TasksScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
-                    ){
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.AddTask,
                             contentDescription = "Add Task",
@@ -219,7 +248,7 @@ fun TasksScreen(
                     TextField(
                         state = newTaskState,
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        label = {Text("Task")},
+                        label = { Text("Task") },
                         shape = RoundedCornerShape(16.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -259,25 +288,25 @@ fun TasksScreen(
                         Button(
                             modifier = Modifier.weight(1f),
                             onClick = {
-                                    val newTaskName = newTaskState.text.toString()
-                                    if(newTaskName.isNotBlank()){
-                                        viewModel.addTask(newTaskName)
-                                        showDialog = false
-                                        newTaskState.clearText()
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                message = "Task added",
-                                                duration = SnackbarDuration.Short
-                                            )
-                                        }
-                                    } else {
-                                       scope.launch {
-                                           snackbarHostState.showSnackbar(
-                                               message = "Please enter a task name",
-                                               duration = SnackbarDuration.Short
-                                           )
-                                       }
+                                val newTaskName = newTaskState.text.toString()
+                                if (newTaskName.isNotBlank()) {
+                                    viewModel.addTask(newTaskName)
+                                    showDialog = false
+                                    newTaskState.clearText()
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = "Task added",
+                                            duration = SnackbarDuration.Short
+                                        )
                                     }
+                                } else {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = "Please enter a task name",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                    }
+                                }
                             },
                             shapes = ButtonDefaults.shapes(),
                             colors = ButtonDefaults.buttonColors()
@@ -292,11 +321,11 @@ fun TasksScreen(
         }
     }
 
-    if(showSortSheet){
+    if (showSortSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSortSheet = false },
             containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 24.dp , topEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             sheetState = sortSheetState
         ) {
             Column(
@@ -313,17 +342,18 @@ fun TasksScreen(
                     modifier = Modifier.align(Alignment.Start)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                sortOptions.forEachIndexed  { index, option ->
+                sortOptions.forEachIndexed { index, option ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable{ viewModel.updateSortTask(index) }
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { viewModel.updateSortTask(index) }
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
                             selected = (sortTask == index),
-                            onClick = { viewModel.updateSortTask(index)},
+                            onClick = { viewModel.updateSortTask(index) },
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = MaterialTheme.colorScheme.primary,
                                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -342,12 +372,32 @@ fun TasksScreen(
         }
     }
 
-    if (tasksSummaryDialog){
+    if (tasksSummaryDialog) {
         Dialog(
             onDismissRequest = { tasksSummaryDialog = false }
         ) {
+            var summaryVisible by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { summaryVisible = true }
+
+            val summaryScale by animateFloatAsState(
+                targetValue = if (summaryVisible) 1f else 0.92f,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f),
+                label = "tasksSummaryDialogScale"
+            )
+            val summaryAlpha by animateFloatAsState(
+                targetValue = if (summaryVisible) 1f else 0f,
+                animationSpec = tween(durationMillis = 180),
+                label = "tasksSummaryDialogAlpha"
+            )
+
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = summaryAlpha
+                        scaleX = summaryScale
+                        scaleY = summaryScale
+                    },
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -355,7 +405,7 @@ fun TasksScreen(
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
                 )
-            ){
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -487,13 +537,13 @@ fun TasksScreen(
         }
     }
 
-    if(selectedTaskDetails != null){
+    if (selectedTaskDetails != null) {
         ModalBottomSheet(
             onDismissRequest = {
                 viewModel.selectedTask(null)
             },
             containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 24.dp , topEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             sheetState = taskDetailsSheetState
         ) {
             Column(
@@ -514,7 +564,7 @@ fun TasksScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
                     )
-                    AppTooltip (text = "Close") {
+                    AppTooltip(text = "Close") {
                         IconButton(
                             onClick = { viewModel.selectedTask(null) },
                             shapes = IconButtonDefaults.shapes()
@@ -537,7 +587,7 @@ fun TasksScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.3f)
                     )
-                ){
+                ) {
                     selectedTaskDetails?.let { task ->
                         Column(
                             modifier = Modifier
@@ -605,15 +655,19 @@ fun TasksScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
 
                                     Badge(
-                                        containerColor = if(task.isDone) Color(0xFF1E7A34) else Color(0xFF8A6D00),
-                                        contentColor = if(task.isDone) Color(0xFFE6F4EA) else Color(0xFFFFF3D1)
+                                        containerColor = if (task.isDone) Color(0xFF1E7A34) else Color(
+                                            0xFF8A6D00
+                                        ),
+                                        contentColor = if (task.isDone) Color(0xFFE6F4EA) else Color(
+                                            0xFFFFF3D1
+                                        )
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(2.dp),
                                             verticalAlignment = Alignment.CenterVertically
-                                        ){
+                                        ) {
                                             Icon(
-                                                imageVector = if(task.isDone) Icons.Outlined.CheckCircle else Icons.Default.Schedule,
+                                                imageVector = if (task.isDone) Icons.Outlined.CheckCircle else Icons.Default.Schedule,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(12.dp)
                                             )
@@ -621,7 +675,7 @@ fun TasksScreen(
                                             Spacer(Modifier.width(4.dp))
 
                                             Text(
-                                                text = "${if(task.isDone) "Completed" else "Pending"}",
+                                                text = "${if (task.isDone) "Completed" else "Pending"}",
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
@@ -686,7 +740,7 @@ fun TasksScreen(
                         AppTooltip(
                             text = "More Option",
                             position = TooltipAnchorPosition.Below
-                        ){
+                        ) {
                             IconButton(
                                 onClick = { isMenuExpanded = true },
                                 shapes = IconButtonDefaults.shapes()
@@ -708,7 +762,7 @@ fun TasksScreen(
                                 var animateTasksSummary by remember { mutableStateOf(false) }
 
                                 LaunchedEffect(isMenuExpanded) {
-                                    if(isMenuExpanded){
+                                    if (isMenuExpanded) {
                                         delay(40)
                                         animateTasksSummary = true
                                     } else {
@@ -726,8 +780,9 @@ fun TasksScreen(
                                         )
                                     ) + fadeIn(animationSpec = tween(250)),
                                     label = "tasks_summary_anim"
-                                ){
-                                    val tasksSummaryInteractionSource = remember { MutableInteractionSource() }
+                                ) {
+                                    val tasksSummaryInteractionSource =
+                                        remember { MutableInteractionSource() }
                                     val isTasksSummaryPressed by tasksSummaryInteractionSource.collectIsPressedAsState()
 
                                     val tasksSummaryScale by animateFloatAsState(
@@ -777,7 +832,10 @@ fun TasksScreen(
             }
         },
         floatingActionButton = {
-            AppTooltip (text = "Add Task"){
+            AppTooltip(
+                text = "Add Task",
+                position = TooltipAnchorPosition.Above
+            ) {
                 MediumFloatingActionButton(
                     modifier = Modifier.animateFloatingActionButton(
                         visible = fabVisible,
@@ -827,6 +885,12 @@ fun TasksScreen(
             }
         }
     ) { paddingValues ->
+        val contentState = when {
+            taskList == null -> TasksContentState.LOADING
+            taskList.isEmpty() -> TasksContentState.EMPTY
+            else -> TasksContentState.CONTENT
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -835,324 +899,496 @@ fun TasksScreen(
                 .consumeWindowInsets(paddingValues)
                 .padding(horizontal = 10.dp)
         ) {
-
-            when {
-
-                taskList == null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ){
-                        LoadingIndicator()
-                    }
-                }
-
-                taskList.isEmpty() -> {
-
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AddTask,
-                            contentDescription = null,
-                            modifier = Modifier.size(68.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = "No tasks yet",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Text(
-                            text = "Tap + to create your first tasks",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        item {
-                            val pillHeight = 32.dp
-                            val horizontalGap = 8.dp
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(horizontalGap)
-                                ) {
-                                    TaskFilter.entries.forEach { filter ->
-                                        val isSelected = selectedFilter == filter
-                                        val containerColor by animateColorAsState(
-                                            targetValue = if (isSelected) {
-                                                MaterialTheme.colorScheme.secondary
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerHigh
-                                            },
-                                            label = "filterContainerColor"
-                                        )
-                                        val contentColor by animateColorAsState(
-                                            targetValue = if (isSelected) {
-                                                MaterialTheme.colorScheme.onSecondary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
-                                            label = "filterContentColor"
-                                        )
-
-                                        val labelText = when (filter) {
-                                            TaskFilter.ALL -> "All"
-                                            TaskFilter.PENDING -> "Pending"
-                                            TaskFilter.COMPLETED -> "Completed"
-                                        }
-
-                                        Surface(
-                                            modifier = Modifier
-                                                .height(pillHeight)
-                                                .clip(CircleShape)
-                                                .clickable { viewModel.onFilterChange(filter) },
-                                            shape = CircleShape,
-                                            color = containerColor
-                                        ) {
-                                            Box(
-                                                modifier = Modifier.padding(horizontal = 16.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = labelText,
-                                                    color = contentColor,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Surface(
-                                    modifier = Modifier
-                                        .size(width = 42.dp, height = pillHeight)
-                                        .clip(CircleShape)
-                                        .clickable { showSortSheet = true },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.FilterList,
-                                            contentDescription = "Sort Tasks",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
+            AnimatedContent(
+                targetState = contentState,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220)) + scaleIn(
+                        initialScale = 0.98f,
+                        animationSpec = tween(220)
+                    )) togetherWith fadeOut(animationSpec = tween(160))
+                },
+                label = "tasksContentStateTransition"
+            ) { state ->
+                when (state) {
+                    TasksContentState.LOADING -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            LoadingIndicator()
                         }
+                    }
 
-                        if(filteredTasks.isEmpty()){
-                            item {
-                                when (selectedFilter) {
-                                    TaskFilter.COMPLETED -> {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillParentMaxHeight()
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalArrangement = Arrangement.Center,
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ){
-                                            Icon(
-                                                imageVector = Icons.Outlined.Circle,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(68.dp),
-                                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                            )
+                    TasksContentState.EMPTY -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AddTask,
+                                contentDescription = null,
+                                modifier = Modifier.size(68.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "No tasks yet",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
 
-                                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(Modifier.height(8.dp))
 
-                                            Text(
-                                                text = "Nothing completed yet",
-                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
-                                            )
+                            Text(
+                                text = "Tap + to create your first tasks",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
 
-                                            Spacer(modifier = Modifier.height(8.dp))
+                    TasksContentState.CONTENT -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            item(key = "task_filter_bar") {
+                                val pillHeight = 32.dp
+                                val horizontalGap = 8.dp
 
-                                            Text(
-                                                text = "Complete a task and it will show up here.",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                    TaskFilter.PENDING -> {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillParentMaxHeight()
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalArrangement = Arrangement.Center,
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.CheckCircle,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(68.dp),
-                                                tint = Color(0xFF4CAF50)
-                                            )
-                                            Spacer(modifier = Modifier.height(16.dp))
-
-                                            Text(
-                                                text = "All done!",
-                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-
-                                            Spacer(modifier = Modifier.height(8.dp))
-
-                                            Text(
-                                                text = "No pending tasks left.",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                    TaskFilter.ALL -> {}
-                                }
-                            }
-                        } else {
-                            items(filteredTasks, key = { it.id }) { item ->
-                                Card(
+                                Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(24.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surface
-                                    ),
-                                    elevation = CardDefaults.cardElevation(
-                                        defaultElevation = 2.dp
-                                    )
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(horizontalGap)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.weight(1f),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center
-                                        ){
-                                            Icon(
-                                                imageVector = if (item.isDone) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-                                                contentDescription = null,tint = if (item.isDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier
-                                                    .size(32.dp)
-                                                    .clip(CircleShape)
-                                                    .clickable{ viewModel.toggleTaskStatus(item) }
+                                        TaskFilter.entries.forEach { filter ->
+                                            val isSelected = selectedFilter == filter
+                                            val filterInteractionSource =
+                                                remember { MutableInteractionSource() }
+                                            val isFilterPressed by filterInteractionSource.collectIsPressedAsState()
+
+                                            val pillScale by animateFloatAsState(
+                                                targetValue = if (isFilterPressed) 0.94f else 1f,
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.7f,
+                                                    stiffness = 600f
+                                                ),
+                                                label = "taskFilterPillScale"
+                                            )
+                                            val containerColor by animateColorAsState(
+                                                targetValue = if (isSelected) {
+                                                    MaterialTheme.colorScheme.secondary
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                },
+                                                animationSpec = tween(durationMillis = 200),
+                                                label = "filterContainerColor"
+                                            )
+                                            val contentColor by animateColorAsState(
+                                                targetValue = if (isSelected) {
+                                                    MaterialTheme.colorScheme.onSecondary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                animationSpec = tween(durationMillis = 200),
+                                                label = "filterContentColor"
                                             )
 
-                                            Spacer(modifier = Modifier.width(16.dp))
+                                            val labelText = when (filter) {
+                                                TaskFilter.ALL -> "All"
+                                                TaskFilter.PENDING -> "Pending"
+                                                TaskFilter.COMPLETED -> "Completed"
+                                            }
 
-                                            Column (
-                                                modifier = Modifier.weight(1f)
+                                            AppTooltip(
+                                                text = labelText,
+                                                position = TooltipAnchorPosition.Below
                                             ) {
-                                                Text(
-                                                    text = item.taskName,
-                                                    color = if (item.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                                                    textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    softWrap = false,
-                                                    modifier = Modifier.padding(end = 2.dp)
-                                                )
-
-                                                Spacer(modifier = Modifier.height(2.dp))
-
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.Center
+                                                Surface(
+                                                    modifier = Modifier
+                                                        .height(pillHeight)
+                                                        .graphicsLayer {
+                                                            scaleX = pillScale
+                                                            scaleY = pillScale
+                                                        }
+                                                        .clip(CircleShape)
+                                                        .clickable(
+                                                            interactionSource = filterInteractionSource,
+                                                            indication = LocalIndication.current
+                                                        ) { viewModel.onFilterChange(filter) },
+                                                    shape = CircleShape,
+                                                    color = containerColor
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.CalendarMonth,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(12.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(
-                                                        text = item.createdAt,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        style = MaterialTheme.typography.bodySmall
-                                                    )
+                                                    Box(
+                                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = labelText,
+                                                            color = contentColor,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
+                                    }
 
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center
+                                    val sortInteractionSource =
+                                        remember { MutableInteractionSource() }
+                                    val isSortPressed by sortInteractionSource.collectIsPressedAsState()
+                                    val sortScale by animateFloatAsState(
+                                        targetValue = if (isSortPressed) 0.92f else 1f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.7f,
+                                            stiffness = 600f
+                                        ),
+                                        label = "taskSortScale"
+                                    )
+
+                                    AppTooltip(
+                                        text = "Sort Tasks",
+                                        position = TooltipAnchorPosition.Below
+                                    ) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .size(width = 42.dp, height = pillHeight)
+                                                .graphicsLayer {
+                                                    scaleX = sortScale
+                                                    scaleY = sortScale
+                                                }
+                                                .clip(CircleShape)
+                                                .clickable(
+                                                    interactionSource = sortInteractionSource,
+                                                    indication = LocalIndication.current
+                                                ) { showSortSheet = true },
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh
                                         ) {
-                                            IconButton(
-                                                onClick = {
-                                                    viewModel.selectedTask(item)
-                                                },
-                                                shapes = IconButtonDefaults.shapes()
-                                            ) {
+                                            Box(contentAlignment = Alignment.Center) {
                                                 Icon(
-                                                    imageVector = Icons.Default.MoreVert,
-                                                    contentDescription = "More Options",
-                                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                                    imageVector = Icons.Rounded.FilterList,
+                                                    contentDescription = "Sort Tasks",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
                                                 )
                                             }
+                                        }
+                                    }
+                                }
+                            }
 
-                                            IconButton(
-                                                onClick = {
-                                                    viewModel.deleteTask(item)
-                                                    scope.launch {
-                                                        val result = snackbarHostState.showSnackbar(
-                                                            message = "Task deleted",
-                                                            actionLabel = "Undo",
-                                                            duration = SnackbarDuration.Short
-                                                        )
-                                                        if(result == SnackbarResult.ActionPerformed){
-                                                            viewModel.undoDelete()
+                            if (filteredTasks.isEmpty()) {
+                                item(key = "task_empty_filter") {
+                                    when (selectedFilter) {
+                                        TaskFilter.COMPLETED -> {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillParentMaxHeight()
+                                                    .fillMaxWidth()
+                                                    .animateItem()
+                                                    .padding(16.dp),
+                                                verticalArrangement = Arrangement.Center,
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Circle,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(68.dp),
+                                                    tint = MaterialTheme.colorScheme.primary.copy(
+                                                        alpha = 0.35f
+                                                    )
+                                                )
+
+                                                Spacer(modifier = Modifier.height(16.dp))
+
+                                                Text(
+                                                    text = "Nothing completed yet",
+                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                )
+
+                                                Spacer(modifier = Modifier.height(8.dp))
+
+                                                Text(
+                                                    text = "Complete a task and it will show up here.",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                            }
+                                        }
+
+                                        TaskFilter.PENDING -> {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillParentMaxHeight()
+                                                    .fillMaxWidth()
+                                                    .animateItem()
+                                                    .padding(16.dp),
+                                                verticalArrangement = Arrangement.Center,
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.CheckCircle,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(68.dp),
+                                                    tint = Color(0xFF4CAF50)
+                                                )
+                                                Spacer(modifier = Modifier.height(16.dp))
+
+                                                Text(
+                                                    text = "All done!",
+                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+
+                                                Spacer(modifier = Modifier.height(8.dp))
+
+                                                Text(
+                                                    text = "No pending tasks left.",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                            }
+                                        }
+
+                                        TaskFilter.ALL -> {}
+                                    }
+                                }
+                            } else {
+                                items(filteredTasks, key = { it.id }) { item ->
+                                    val checkInteractionSource =
+                                        remember { MutableInteractionSource() }
+                                    val isCheckPressed by checkInteractionSource.collectIsPressedAsState()
+                                    val checkPressScale by animateFloatAsState(
+                                        targetValue = if (isCheckPressed) 0.85f else 1f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.6f,
+                                            stiffness = 600f
+                                        ),
+                                        label = "taskCheckPressScale"
+                                    )
+                                    val checkTint by animateColorAsState(
+                                        targetValue = if (item.isDone) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        animationSpec = tween(durationMillis = 200),
+                                        label = "taskCheckTint"
+                                    )
+                                    val titleColor by animateColorAsState(
+                                        targetValue = if (item.isDone) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        animationSpec = tween(durationMillis = 200),
+                                        label = "taskTitleColor"
+                                    )
+                                    val taskContentAlpha by animateFloatAsState(
+                                        targetValue = if (item.isDone) 0.72f else 1f,
+                                        animationSpec = tween(durationMillis = 220),
+                                        label = "taskContentAlpha"
+                                    )
+
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .animateItem(
+                                                fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                                placementSpec = spring(
+                                                    dampingRatio = 0.85f,
+                                                    stiffness = Spring.StiffnessMediumLow
+                                                ),
+                                                fadeOutSpec = tween(durationMillis = 200)
+                                            ),
+                                        shape = RoundedCornerShape(24.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surface
+                                        ),
+                                        elevation = CardDefaults.cardElevation(
+                                            defaultElevation = 2.dp
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
+                                            ) {
+                                                AppTooltip(
+                                                    text = "Toggle Task Status",
+                                                    position = TooltipAnchorPosition.Above
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(32.dp)
+                                                            .graphicsLayer {
+                                                                scaleX = checkPressScale
+                                                                scaleY = checkPressScale
+                                                            }
+                                                            .clip(CircleShape)
+                                                            .clickable(
+                                                                interactionSource = checkInteractionSource,
+                                                                indication = LocalIndication.current
+                                                            ) { viewModel.toggleTaskStatus(item) },
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        AnimatedContent(
+                                                            targetState = item.isDone,
+                                                            transitionSpec = {
+                                                                (scaleIn(
+                                                                    initialScale = 0.6f,
+                                                                    animationSpec = spring(
+                                                                        dampingRatio = 0.5f,
+                                                                        stiffness = 500f
+                                                                    )
+                                                                ) + fadeIn(tween(150))) togetherWith (
+                                                                        scaleOut(
+                                                                            targetScale = 0.6f,
+                                                                            animationSpec = tween(100)
+                                                                        ) + fadeOut(tween(100))
+                                                                        )
+                                                            },
+                                                            label = "taskCheckIconTransition"
+                                                        ) { isDone ->
+                                                            Icon(
+                                                                imageVector = if (isDone) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                                                                contentDescription = null,
+                                                                tint = checkTint,
+                                                                modifier = Modifier.size(32.dp)
+                                                            )
                                                         }
                                                     }
-                                                },
-                                                shape = RoundedCornerShape(12.dp),
-                                                colors = IconButtonDefaults.iconButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
-                                                    contentColor = MaterialTheme.colorScheme.error
-                                                )
-                                            ){
-                                                Icon(
-                                                    imageVector = Icons.Rounded.DeleteForever,
-                                                    contentDescription = "Delete Task",
-                                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                                )
+                                                }
+
+                                                Spacer(modifier = Modifier.width(16.dp))
+
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .graphicsLayer {
+                                                            alpha = taskContentAlpha
+                                                        }
+                                                ) {
+                                                    Text(
+                                                        text = item.taskName,
+                                                        color = titleColor,
+                                                        style = MaterialTheme.typography.titleMedium.copy(
+                                                            fontWeight = FontWeight.Medium
+                                                        ),
+                                                        textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(end = 2.dp)
+                                                    )
+
+                                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.CalendarMonth,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(12.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = item.createdAt,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            style = MaterialTheme.typography.bodySmall
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
+                                            ) {
+                                                AppTooltip(
+                                                    text = "More Options",
+                                                    position = TooltipAnchorPosition.Above
+                                                ) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            viewModel.selectedTask(item)
+                                                        },
+                                                        shapes = IconButtonDefaults.shapes()
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.MoreVert,
+                                                            contentDescription = "More Options",
+                                                            modifier = Modifier.size(
+                                                                IconButtonDefaults.mediumIconSize
+                                                            )
+                                                        )
+                                                    }
+                                                }
+
+                                                AppTooltip(
+                                                    text = "Delete this task",
+                                                    position = TooltipAnchorPosition.Above
+                                                ) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            viewModel.deleteTask(item)
+                                                            scope.launch {
+                                                                val result =
+                                                                    snackbarHostState.showSnackbar(
+                                                                        message = "Task deleted",
+                                                                        actionLabel = "Undo",
+                                                                        duration = SnackbarDuration.Short
+                                                                    )
+                                                                if (result == SnackbarResult.ActionPerformed) {
+                                                                    viewModel.undoDelete()
+                                                                }
+                                                            }
+                                                        },
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        colors = IconButtonDefaults.iconButtonColors(
+                                                            containerColor = MaterialTheme.colorScheme.error.copy(
+                                                                alpha = 0.1f
+                                                            ),
+                                                            contentColor = MaterialTheme.colorScheme.error
+                                                        )
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.DeleteForever,
+                                                            contentDescription = "Delete Task",
+                                                            modifier = Modifier.size(
+                                                                IconButtonDefaults.mediumIconSize
+                                                            )
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }

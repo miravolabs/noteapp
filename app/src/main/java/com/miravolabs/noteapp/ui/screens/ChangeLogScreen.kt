@@ -1,5 +1,11 @@
 package com.miravolabs.noteapp.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +26,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -27,10 +38,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.miravolabs.noteapp.ui.AppTopBar
 import com.miravolabs.noteapp.ui.components.AppTooltip
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChangeLog(onBackToSettings: () -> Unit){
+fun ChangeLog(onBackToSettings: () -> Unit) {
+
+    var animateScreen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(100)
+        animateScreen = true
+    }
 
     Scaffold(
         topBar = {
@@ -48,7 +67,7 @@ fun ChangeLog(onBackToSettings: () -> Unit){
                             position = TooltipAnchorPosition.Below
                         ) {
                             IconButton(
-                                onClick = {onBackToSettings()},
+                                onClick = { onBackToSettings() },
                                 shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(
@@ -71,16 +90,31 @@ fun ChangeLog(onBackToSettings: () -> Unit){
             }
         }
     ) { paddingValues ->
-        Column(
+        AnimatedVisibility(
+            visible = animateScreen,
+            enter = slideInVertically(
+                initialOffsetY = { it / 2 },
+                animationSpec = spring(
+                    dampingRatio = 0.8f,
+                    stiffness = Spring.StiffnessLow
+                )
+            ) + fadeIn(
+                animationSpec = tween(durationMillis = 600)
+            ),
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
-                .padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.Top,
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 10.dp),
+                verticalArrangement = Arrangement.Top,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
 
+            }
         }
     }
 }

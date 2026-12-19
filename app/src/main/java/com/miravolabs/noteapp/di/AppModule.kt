@@ -32,7 +32,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideNoteDao(database: AppDatabase): NoteDao {
-        return  database.noteDao
+        return database.noteDao
     }
 
     @Provides

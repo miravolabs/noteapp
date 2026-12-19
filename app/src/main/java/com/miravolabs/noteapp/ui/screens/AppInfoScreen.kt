@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +44,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,12 +63,26 @@ import com.miravolabs.noteapp.R
 import com.miravolabs.noteapp.ui.AppTopBar
 import com.miravolabs.noteapp.ui.components.AppTooltip
 import com.miravolabs.noteapp.ui.theme.PureWhite
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppInfo(onBackToSettings: () -> Unit ){
+fun AppInfo(onBackToSettings: () -> Unit) {
 
     val context = LocalContext.current
+
+    var showCard1 by remember { mutableStateOf(false) }
+    var showCard2 by remember { mutableStateOf(false) }
+    var showCard3 by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(200)
+        showCard1 = true
+        delay(150)
+        showCard2 = true
+        delay(150)
+        showCard3 = true
+    }
 
     Scaffold(
         topBar = {
@@ -75,7 +100,7 @@ fun AppInfo(onBackToSettings: () -> Unit ){
                             position = TooltipAnchorPosition.Below
                         ) {
                             IconButton(
-                                onClick = {onBackToSettings()},
+                                onClick = { onBackToSettings() },
                                 shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(
@@ -111,292 +136,332 @@ fun AppInfo(onBackToSettings: () -> Unit ){
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    MaterialTheme.colorScheme.surface
-                ),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ){
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.note_logo),
-                        contentDescription = "NotesApp Icon",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(65.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "NotesApp",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = "1.0.0 (1)",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = "com.miravolabs.noteapp",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Capture ideas instantly and organize your daily thoughts with a fast, secure, and minimalist notepad built for simple productivity",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-                    ) {
-                        item {
-                            IconButton(
-                                onClick = { openUrl(context, "https://www.facebook.com/miravolabs/") },
-                                shapes = IconButtonDefaults.shapes(),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor =  Color(0xFF1877F2),
-                                    contentColor = PureWhite
-                            )
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.facebook),
-                                    contentDescription = "FaceBook",
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-
-                        item {
-                            IconButton(
-                                onClick = { openUrl(context, "https://www.linkedin.com/in/miravolabs/") },
-                                shapes = IconButtonDefaults.shapes(),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xFF0A66C2),
-                                    contentColor = PureWhite
-                                )
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.linkedin_logo),
-                                    contentDescription = "LinkedIn",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        item {
-                            IconButton(
-                                onClick = { openUrl(context, "https://miravolabsweb.web.app/") },
-                                shapes = IconButtonDefaults.shapes(),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xFFE67E22),
-                                    contentColor = PureWhite
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Language,
-                                    contentDescription = "Miravolabs Official Website Address",
-                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                )
-                            }
-                        }
-
-                        item {
-                            IconButton(
-                                onClick = { openUrl(context, "https://wa.me/8801975364490") },
-                                shapes = IconButtonDefaults.shapes(),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xFF25D366),
-                                    contentColor = PureWhite
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Whatsapp,
-                                    contentDescription = "WhatsApp",
-                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                )
-                            }
-                        }
-
-                        item {
-                            IconButton(
-                                onClick = { openUrl (context, "https://github.com/miravolabs") },
-                                shapes = IconButtonDefaults.shapes(),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xFF24292F),
-                                    contentColor = PureWhite
-                                )
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.github),
-                                    contentDescription = "GitHub",
-                                    modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    MaterialTheme.colorScheme.surface
-                ),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ){
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ){
-                    Image(
-                        painter = painterResource(R.drawable.developer_photo),
-                        contentDescription = "Developer Photo",
-                        modifier = Modifier.size(65.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Ahadujjaman Abir",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = "Modern Android Developer",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:miravolabs@gmail.com")
-                                putExtra(Intent.EXTRA_SUBJECT, "Query regarding Notes App")
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                Toast.makeText(context, "No email app found", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Email,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight))
-                        )
-
-                        Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-
-                        Text(
-                            text = "Email",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    MaterialTheme.colorScheme.surface
-                ),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(2.dp)
+            AnimatedVisibility(
+                visible = showCard1,
+                enter = fadeIn(animationSpec = tween(300)) + scaleIn(
+                    initialScale = 0.9f,
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow)
+                )
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        MaterialTheme.colorScheme.surface
+                    ),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
                 ) {
-                    Text(
-                        text = "Suggestions, Questions, Issues",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "If you have suggestions, questions, or issues with NotesApp, feel free to contact on WhatsApp",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Button(
-                        onClick = {
-                            val phoneNumber = "8801975364490"
-                            val message = "Hello, I have a suggestion/issue regarding Notes App."
-                            val url = "https://wa.me/$phoneNumber?text=${Uri.encode(message)}"
-                            openUrl(context, url)
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.Top,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Whatsapp,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight))
+                        Image(
+                            painter = painterResource(R.drawable.note_logo),
+                            contentDescription = "NotesApp Icon",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(65.dp)
                         )
 
-                        Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "WhatsApp",
-                            style = MaterialTheme.typography.labelLarge
+                            text = "NotesApp",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleLarge
                         )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = "1.0.0 (1)",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = "com.miravolabs.noteapp",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "Capture ideas instantly and organize your daily thoughts with a fast, secure, and minimalist notepad built for simple productivity",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                6.dp,
+                                Alignment.CenterHorizontally
+                            )
+                        ) {
+                            item {
+                                IconButton(
+                                    onClick = {
+                                        openUrl(
+                                            context,
+                                            "https://www.facebook.com/miravolabs/"
+                                        )
+                                    },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color(0xFF1877F2),
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.facebook),
+                                        contentDescription = "FaceBook",
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                            }
+
+                            item {
+                                IconButton(
+                                    onClick = {
+                                        openUrl(
+                                            context,
+                                            "https://www.linkedin.com/in/miravolabs/"
+                                        )
+                                    },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color(0xFF0A66C2),
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.linkedin_logo),
+                                        contentDescription = "LinkedIn",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            item {
+                                IconButton(
+                                    onClick = { openUrl(context, "https://miravolabsweb.web.app/") },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color(0xFFE67E22),
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Language,
+                                        contentDescription = "Miravolabs Official Website Address",
+                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                    )
+                                }
+                            }
+
+                            item {
+                                IconButton(
+                                    onClick = { openUrl(context, "https://wa.me/8801975364490") },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color(0xFF25D366),
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Whatsapp,
+                                        contentDescription = "WhatsApp",
+                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                    )
+                                }
+                            }
+
+                            item {
+                                IconButton(
+                                    onClick = { openUrl(context, "https://github.com/miravolabs") },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color(0xFF24292F),
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.github),
+                                        contentDescription = "GitHub",
+                                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AnimatedVisibility(
+                visible = showCard2,
+                enter = fadeIn(animationSpec = tween(300)) + scaleIn(
+                    initialScale = 0.9f,
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow)
+                )
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        MaterialTheme.colorScheme.surface
+                    ),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.Top,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.developer_photo),
+                            contentDescription = "Developer Photo",
+                            modifier = Modifier
+                                .size(65.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Ahadujjaman Abir",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = "Modern Android Developer",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Button(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                    data = Uri.parse("mailto:miravolabs@gmail.com")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Query regarding Notes App")
+                                }
+                                try {
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "No email app found", Toast.LENGTH_SHORT)
+                                        .show()
+                                }
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Email,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight))
+                            )
+
+                            Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
+
+                            Text(
+                                text = "Email",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AnimatedVisibility(
+                visible = showCard3,
+                enter = fadeIn(animationSpec = tween(300)) + scaleIn(
+                    initialScale = 0.9f,
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow)
+                )
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        MaterialTheme.colorScheme.surface
+                    ),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.Top,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Suggestions, Questions, Issues",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = "If you have suggestions, questions, or issues with NotesApp, feel free to contact on WhatsApp",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Button(
+                            onClick = {
+                                val phoneNumber = "8801975364490"
+                                val message = "Hello, I have a suggestion/issue regarding Notes App."
+                                val url = "https://wa.me/$phoneNumber?text=${Uri.encode(message)}"
+                                openUrl(context, url)
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Whatsapp,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight))
+                            )
+
+                            Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
+
+                            Text(
+                                text = "WhatsApp",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }
